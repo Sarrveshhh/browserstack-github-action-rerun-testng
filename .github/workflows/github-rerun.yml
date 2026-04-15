@@ -1,0 +1,42 @@
+name: BrowserStack TestNG Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  # Workflow dispatch allows the BrowserStack Dashboard to trigger reruns
+  workflow_dispatch:
+    inputs:
+      only_failures:
+        description: 'Run only failed tests'
+        required: false
+        default: 'false'
+
+jobs:
+  browserstack-testng:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: BrowserStack Env Setup
+        uses: browserstack/github-actions/setup-env@master
+        with:
+          username: ${{ secrets.BROWSERSTACK_USERNAME }}
+          access-key: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+
+      - name: Run Tests on BrowserStack
+        # This command triggers the Maven test. 
+        # The -Dbrowserstack.only_failures flag captures the rerun instruction from BrowserStack.
+        run: |
+          mvn test -P sample-test \
+          -Dbrowserstack.only_failures=${{ github.event.inputs.only_failures || 'false' }}
